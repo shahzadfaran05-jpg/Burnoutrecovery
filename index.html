@@ -1,0 +1,1553 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Burnout Recovery Workbook Generator</title>
+<style>
+/* ============================================================
+   RESET & BASE
+   ============================================================ */
+* { box-sizing: border-box; margin: 0; padding: 0; }
+html { scroll-behavior: smooth; }
+body {
+  font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+  background: #eceee9;
+  color: #1c1c1c;
+  min-height: 100vh;
+  -webkit-font-smoothing: antialiased;
+}
+button { font-family: inherit; cursor: pointer; }
+input, select { font-family: inherit; }
+::selection { background: #cfd9c8; }
+
+/* ============================================================
+   SETUP SCREEN
+   ============================================================ */
+#setup-screen {
+  min-height: 100vh;
+  display: none;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background:
+    radial-gradient(circle at 15% 20%, rgba(150,175,140,0.18), transparent 45%),
+    radial-gradient(circle at 85% 80%, rgba(120,150,180,0.14), transparent 50%),
+    #eceee9;
+}
+#setup-screen.show { display: flex; }
+
+/* ============================================================
+   LOCK SCREEN (passkey gate)
+   ============================================================ */
+#lock-screen {
+  min-height: 100vh;
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  padding: 40px 20px;
+  background:
+    radial-gradient(circle at 20% 20%, rgba(150,175,140,0.16), transparent 45%),
+    radial-gradient(circle at 80% 80%, rgba(120,150,180,0.12), transparent 50%),
+    #eceee9;
+}
+#lock-screen.hide { display: none; }
+.lock-card {
+  width: 100%;
+  max-width: 400px;
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 30px 70px -25px rgba(30,40,30,0.25), 0 2px 8px rgba(0,0,0,0.04);
+  padding: 44px 38px;
+  text-align: center;
+  animation: rise .6s cubic-bezier(.2,.8,.2,1);
+}
+.lock-icon {
+  width: 46px; height: 46px;
+  border-radius: 50%;
+  background: #eef1e9;
+  display: flex; align-items: center; justify-content: center;
+  margin: 0 auto 18px;
+  font-size: 20px;
+}
+.lock-card h1 { font-size: 21px; margin-bottom: 8px; color: #16201a; }
+.lock-card p.lead { font-size: 13.5px; color: #6d756a; margin-bottom: 24px; line-height: 1.5; }
+#lock-input {
+  width: 100%;
+  padding: 13px 14px;
+  border: 1.5px solid #e3e5df;
+  border-radius: 11px;
+  font-size: 15px;
+  text-align: center;
+  letter-spacing: .04em;
+  background: #fbfbf9;
+  margin-bottom: 14px;
+}
+#lock-input:focus { outline: none; border-color: #7f9a72; box-shadow: 0 0 0 3px rgba(127,154,114,0.18); }
+#lock-error {
+  font-size: 12.5px;
+  color: #a5453a;
+  margin: -6px 0 14px;
+  min-height: 16px;
+}
+.lock-card.shake { animation: shake .4s; }
+@keyframes shake {
+  10%, 90% { transform: translateX(-2px); }
+  20%, 80% { transform: translateX(4px); }
+  30%, 50%, 70% { transform: translateX(-8px); }
+  40%, 60% { transform: translateX(8px); }
+}
+.lock-note { font-size: 11.5px; color: #9aa192; margin-top: 16px; }
+.setup-card {
+  width: 100%;
+  max-width: 620px;
+  background: #fff;
+  border-radius: 22px;
+  box-shadow: 0 30px 70px -25px rgba(30,40,30,0.25), 0 2px 8px rgba(0,0,0,0.04);
+  padding: 48px 44px 40px;
+  animation: rise .6s cubic-bezier(.2,.8,.2,1);
+}
+@keyframes rise { from { opacity:0; transform: translateY(18px);} to {opacity:1; transform:none;} }
+
+.setup-eyebrow {
+  font-size: 12.5px;
+  letter-spacing: .16em;
+  text-transform: uppercase;
+  color: #7f8f79;
+  font-weight: 700;
+  margin-bottom: 10px;
+}
+.setup-card h1 {
+  font-size: 30px;
+  line-height: 1.2;
+  letter-spacing: -.01em;
+  margin-bottom: 10px;
+  color: #16201a;
+}
+.setup-card > p.lead {
+  color: #5c645a;
+  font-size: 15px;
+  margin-bottom: 30px;
+  line-height: 1.55;
+}
+
+.field-group { margin-bottom: 24px; }
+.field-group label.field-label {
+  display: block;
+  font-size: 13px;
+  font-weight: 700;
+  color: #2a2f27;
+  margin-bottom: 10px;
+  letter-spacing: .01em;
+}
+.field-hint {
+  font-size: 12.5px;
+  color: #8b9285;
+  margin-top: 6px;
+}
+
+/* segmented choice (Student / Professional) */
+.choice-row { display: flex; gap: 12px; }
+.choice-card {
+  flex: 1;
+  border: 1.5px solid #e3e5df;
+  border-radius: 14px;
+  padding: 16px 14px;
+  text-align: left;
+  background: #fbfbf9;
+  transition: all .18s ease;
+  position: relative;
+  overflow: hidden;
+}
+.choice-card:hover { border-color: #b9c5b0; transform: translateY(-1px); }
+.choice-card.active {
+  border-color: #6f8a63;
+  background: #f2f6ef;
+  box-shadow: 0 6px 18px -8px rgba(111,138,99,0.45);
+}
+.choice-card .cc-icon { font-size: 20px; display:block; margin-bottom: 8px; }
+.choice-card .cc-title { font-size: 14.5px; font-weight: 700; color:#1c2419; }
+.choice-card .cc-sub { font-size: 12px; color:#7c8377; margin-top:3px; }
+
+input[type="text"], input[type="number"] {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #e3e5df;
+  border-radius: 11px;
+  font-size: 14.5px;
+  background: #fbfbf9;
+  transition: border-color .15s ease, box-shadow .15s ease;
+}
+input[type="text"]:focus, input[type="number"]:focus, select:focus {
+  outline: none;
+  border-color: #7f9a72;
+  box-shadow: 0 0 0 3px rgba(127,154,114,0.18);
+}
+select {
+  width: 100%;
+  padding: 12px 14px;
+  border: 1.5px solid #e3e5df;
+  border-radius: 11px;
+  font-size: 14.5px;
+  background: #fbfbf9 url('data:image/svg+xml;utf8,<svg xmlns="http://www.w3.org/2000/svg" width="10" height="6"><path d="M0 0 5 6 10 0" fill="%23888"/></svg>') no-repeat right 14px center;
+  appearance: none;
+}
+
+.range-row { display:flex; align-items:center; gap:16px; }
+input[type="range"] {
+  flex: 1;
+  -webkit-appearance: none;
+  height: 6px;
+  border-radius: 4px;
+  background: #e3e5df;
+  outline: none;
+}
+input[type="range"]::-webkit-slider-thumb {
+  -webkit-appearance: none;
+  width: 20px; height: 20px;
+  border-radius: 50%;
+  background: #6f8a63;
+  border: 3px solid #fff;
+  box-shadow: 0 2px 8px rgba(0,0,0,0.25);
+  cursor: pointer;
+}
+.range-value {
+  min-width: 74px;
+  text-align: center;
+  font-weight: 800;
+  font-size: 16px;
+  color: #3d4a37;
+  background: #f2f6ef;
+  border-radius: 10px;
+  padding: 8px 6px;
+  border: 1px solid #dfe8da;
+}
+
+.btn-primary {
+  width: 100%;
+  padding: 16px;
+  border: none;
+  border-radius: 13px;
+  background: linear-gradient(135deg, #6f8a63, #566f4c);
+  color: #fff;
+  font-size: 15.5px;
+  font-weight: 700;
+  letter-spacing: .01em;
+  box-shadow: 0 14px 30px -12px rgba(86,111,76,0.55);
+  transition: transform .15s ease, box-shadow .15s ease;
+  margin-top: 8px;
+}
+.btn-primary:hover { transform: translateY(-2px); box-shadow: 0 18px 34px -12px rgba(86,111,76,0.6); }
+.btn-primary:active { transform: translateY(0); }
+
+.two-col { display:flex; gap:16px; }
+.two-col > div { flex:1; }
+
+/* ============================================================
+   TOOLBAR (visible once workbook is generated)
+   ============================================================ */
+#toolbar {
+  position: sticky;
+  top: 0;
+  z-index: 50;
+  display: none;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: 14px;
+  padding: 14px 22px;
+  background: rgba(255,255,255,0.88);
+  backdrop-filter: blur(10px);
+  border-bottom: 1px solid #e2e4de;
+}
+#toolbar.show { display: flex; }
+.tb-group { display:flex; align-items:center; gap:8px; }
+.tb-label { font-size: 11.5px; text-transform:uppercase; letter-spacing:.08em; color:#8a9184; font-weight:700; }
+#toolbar select, #toolbar input[type="number"] {
+  padding: 8px 10px; font-size: 13.5px; border-radius: 8px; border:1.5px solid #e3e5df; background:#fff;
+}
+#toolbar input[type="number"] { width: 68px; }
+.tb-spacer { flex: 1; }
+.tb-btn {
+  border: 1.5px solid #dcded7;
+  background: #fff;
+  padding: 9px 16px;
+  border-radius: 9px;
+  font-size: 13.5px;
+  font-weight: 600;
+  color: #2c332a;
+  transition: all .15s ease;
+  display:flex; align-items:center; gap:6px;
+}
+.tb-btn:hover { background:#f4f6f1; border-color:#c3cabb; }
+.tb-btn.primary { background:#31402b; color:#fff; border-color:#31402b; }
+.tb-btn.primary:hover { background:#26331f; }
+.tb-btn.danger { color:#8a3b2f; }
+
+/* autosave indicator */
+#autosave-toast {
+  position: fixed;
+  bottom: 22px;
+  left: 50%;
+  transform: translateX(-50%) translateY(12px);
+  background: #2c332a;
+  color: #eef1e9;
+  font-size: 12.5px;
+  padding: 9px 16px;
+  border-radius: 20px;
+  opacity: 0;
+  transition: opacity .25s ease, transform .25s ease;
+  pointer-events: none;
+  z-index: 100;
+}
+#autosave-toast.show { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+/* resume banner on setup screen */
+.resume-banner {
+  display: none;
+  align-items: center;
+  justify-content: space-between;
+  gap: 12px;
+  background: #f2f6ef;
+  border: 1px solid #dfe8da;
+  border-radius: 13px;
+  padding: 14px 16px;
+  margin-bottom: 22px;
+  text-align: left;
+}
+.resume-banner.show { display: flex; }
+.resume-banner .rb-text { font-size: 13px; color: #3d4a37; }
+.resume-banner .rb-text strong { display:block; font-size: 13.5px; margin-bottom:2px; }
+.resume-banner button {
+  border: none;
+  background: #3d4a37;
+  color: #fff;
+  padding: 9px 14px;
+  border-radius: 9px;
+  font-size: 12.5px;
+  font-weight: 700;
+  flex: none;
+}
+
+/* ============================================================
+   WORKBOOK PREVIEW STAGE
+   ============================================================ */
+#workbook-stage {
+  display: none;
+  padding: 44px 20px 90px;
+  display: flex;
+  flex-direction: column;
+  align-items: center;
+  gap: 30px;
+}
+#workbook-stage.show { display:flex; }
+
+.page {
+  width: 210mm;
+  min-height: 297mm;
+  background: #ffffff;
+  box-shadow: 0 25px 55px -20px rgba(20,25,15,0.35);
+  padding: 20mm 18mm 22mm;
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  max-width: 100%;
+}
+.page-number {
+  position: absolute;
+  bottom: 10mm;
+  left: 0; right: 0;
+  text-align: center;
+  font-size: 10.5px;
+  letter-spacing: .06em;
+  color: #9aa093;
+}
+.page-header { margin-bottom: 22px; }
+.page-eyebrow {
+  font-size: 11px; letter-spacing:.14em; text-transform:uppercase;
+  font-weight:700; margin-bottom:8px;
+}
+.page-title { font-size: 27px; line-height:1.18; margin-bottom:6px; }
+.page-subtitle { font-size: 13.5px; line-height:1.5; }
+.page-divider { height:1px; margin: 16px 0 22px; }
+.page-body { flex:1; }
+.page-body p.copy { font-size: 13.5px; line-height:1.75; margin-bottom: 12px; }
+
+/* writing lines — editable so answers can be typed and saved */
+.lines { margin: 10px 0 18px; }
+.lines .ln {
+  border-bottom: 1px solid #d8dbd2;
+  height: 26px;
+  outline: none;
+  font-size: 13px;
+  padding-top: 4px;
+  cursor: text;
+}
+.lines .ln:focus { border-bottom-color: #7f9a72; }
+
+/* checkboxes — clickable, state is saved */
+.check-list { list-style:none; margin: 8px 0 18px; }
+.check-list li { display:flex; align-items:flex-start; gap:10px; padding:7px 0; font-size:13.5px; line-height:1.5; }
+.chk { width:16px; height:16px; border:1.6px solid #9aa392; border-radius:4px; flex:none; margin-top:2px; cursor:pointer; position:relative; transition: background .12s ease; }
+.chk.checked { background:#3d4a37; border-color:#3d4a37; }
+.chk.checked::after {
+  content:'';
+  position:absolute; left:4px; top:1px; width:4px; height:8px;
+  border:solid #fff; border-width:0 2px 2px 0; transform:rotate(40deg);
+}
+
+/* editable table cells (tracker inputs) */
+.editable-cell {
+  display:inline-block;
+  min-width: 20px;
+  min-height: 16px;
+  outline: none;
+  cursor: text;
+  border-bottom: 1px dotted transparent;
+}
+.editable-cell:focus { border-bottom-color:#7f9a72; }
+
+/* rating scale */
+.rating-row { display:flex; align-items:center; gap:10px; margin: 14px 0; }
+.rating-row .r-label { font-size:12px; color:#767d70; min-width: 64px; }
+.rating-dots { display:flex; gap:8px; }
+.rdot { width:26px; height:26px; border-radius:50%; border:1.6px solid #9aa392; display:flex; align-items:center; justify-content:center; font-size:11px; color:#8a9184; }
+
+/* tables */
+table.grid { width:100%; border-collapse:collapse; margin: 12px 0 20px; font-size:12.5px; }
+table.grid th, table.grid td { border:1px solid #dfe2da; padding:8px 9px; text-align:left; }
+table.grid th { background:#f4f5f1; font-weight:700; font-size:11.5px; text-transform:uppercase; letter-spacing:.04em; }
+
+/* card */
+.card { border-radius:16px; padding:18px 20px; margin-bottom:16px; }
+
+/* two/three column grids for content */
+.grid-2 { display:grid; grid-template-columns:1fr 1fr; gap:18px; }
+.grid-3 { display:grid; grid-template-columns:1fr 1fr 1fr; gap:14px; }
+
+/* progress bar */
+.progress-track { height:10px; border-radius:6px; background:#e9ebe4; overflow:hidden; margin:8px 0 4px; }
+.progress-fill { height:100%; border-radius:6px; }
+
+/* ============================================================
+   THEME: STUDENT — minimalist black/white/gray
+   ============================================================ */
+.theme-student .page { font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color:#1a1a1a; }
+.theme-student .page-eyebrow { color:#8a8a8a; }
+.theme-student .page-title { font-weight: 800; color:#111; letter-spacing:-.015em; }
+.theme-student .page-subtitle { color:#6b6b6b; }
+.theme-student .page-divider { background:#e2e2e2; }
+.theme-student .chk { border-radius:3px; }
+.theme-student .rdot { border-radius:6px; }
+.theme-student .card { background:#fafafa; border:1px solid #ececec; }
+.theme-student table.grid th { background:#f2f2f2; }
+.theme-student .progress-fill { background:#1a1a1a; }
+.theme-student .cover-mark { color:#111; }
+.theme-student .icon-svg path, .theme-student .icon-svg circle, .theme-student .icon-svg line { stroke:#1a1a1a; }
+
+/* ============================================================
+   THEME: PROFESSIONAL — nature-inspired, calm & premium
+   ============================================================ */
+.theme-professional .page {
+  font-family: Georgia, "Iowan Old Style", "Times New Roman", serif;
+  color:#2c3527;
+  background: #fffdf9;
+}
+.theme-professional .page-eyebrow { color:#7c9470; font-family: -apple-system, sans-serif; }
+.theme-professional .page-title { font-weight:600; color:#2b3a26; }
+.theme-professional .page-subtitle { color:#6f7a63; font-family: -apple-system, sans-serif; }
+.theme-professional .page-divider { background: linear-gradient(90deg, #a9c19a, transparent); height:2px; }
+.theme-professional .card { background: #f6f4ec; border:1px solid #e7e2d2; }
+.theme-professional .chk { border-radius:50%; border-color:#8ba178; }
+.theme-professional .rdot { border-radius:50%; border-color:#8ba178; }
+.theme-professional table.grid th { background:#eef2e6; color:#3d4a34; }
+.theme-professional table.grid, .theme-professional .lines .ln { border-color:#e2ddca; }
+.theme-professional .progress-track { background:#eae5d6; }
+.theme-professional .progress-fill { background: linear-gradient(90deg,#8ba178,#c3a878); }
+.theme-professional .page-body { font-family: -apple-system, "Segoe UI", sans-serif; }
+.theme-professional .page-body p.copy { font-family: Georgia, serif; }
+
+/* botanical accent (signature element for professional theme) */
+.leaf-accent { position:absolute; opacity:.5; }
+.leaf-accent svg { display:block; }
+
+/* ============================================================
+   PRINT STYLES
+   ============================================================ */
+@media print {
+  #setup-screen, #toolbar, .no-print { display: none !important; }
+  body { background: #fff; }
+  #workbook-stage { padding:0; gap:0; }
+  .page {
+    box-shadow: none;
+    width: 210mm;
+    min-height: 297mm;
+    page-break-after: always;
+    margin: 0;
+  }
+  .page:last-child { page-break-after: auto; }
+  @page { size: A4; margin: 0; }
+}
+
+@media (max-width: 880px) {
+  .page { width: 100%; min-height: auto; padding: 8vw 6vw 14vw; }
+  .grid-2, .grid-3 { grid-template-columns: 1fr; }
+  #toolbar { gap: 10px; }
+  .setup-card { padding: 32px 24px 28px; }
+}
+</style>
+</head>
+<body>
+
+<!-- ================= LOCK SCREEN (passkey gate) ================= -->
+<div id="lock-screen">
+  <div class="lock-card" id="lock-card">
+    <div class="lock-icon">&#128274;</div>
+    <h1>Enter Passkey</h1>
+    <p class="lead">This workbook is private. Enter the passkey to continue.</p>
+    <form id="lock-form">
+      <input type="password" id="lock-input" placeholder="Passkey" autocomplete="off">
+      <div id="lock-error"></div>
+      <button type="submit" class="btn-primary">Unlock</button>
+    </form>
+    <p class="lock-note">Your device stays unlocked after the first correct entry. Use Reset to lock it again.</p>
+  </div>
+</div>
+
+<!-- ================= SETUP SCREEN ================= -->
+<div id="setup-screen">
+  <div class="setup-card">
+    <div class="setup-eyebrow">Workbook Generator</div>
+    <h1>Design your Burnout Recovery Workbook</h1>
+    <p class="lead">Answer a few quick questions and we'll build a complete, print-ready workbook tailored to your audience.</p>
+
+    <div class="resume-banner" id="resume-banner">
+      <div class="rb-text"><strong>You have a saved workbook</strong>Pick up where you left off, with all your entries intact.</div>
+      <button type="button" id="resumeBtn">Resume</button>
+    </div>
+
+    <form id="setup-form">
+      <!-- Audience -->
+      <div class="field-group">
+        <label class="field-label">Who is this workbook for?</label>
+        <div class="choice-row">
+          <button type="button" class="choice-card active" data-audience="student">
+            <span class="cc-icon">&#9679;</span>
+            <span class="cc-title">Student</span>
+            <span class="cc-sub">Minimalist, black &amp; white, clean</span>
+          </button>
+          <button type="button" class="choice-card" data-audience="professional">
+            <span class="cc-icon">&#127807;</span>
+            <span class="cc-title">Professional</span>
+            <span class="cc-sub">Nature-inspired, calm, premium</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- Page count -->
+      <div class="field-group">
+        <label class="field-label">Workbook length</label>
+        <div class="range-row">
+          <input type="range" id="pageCountRange" min="10" max="100" value="30">
+          <div class="range-value"><span id="pageCountValue">30</span> pages</div>
+        </div>
+        <div class="field-hint">Choose between 10 and 100 pages. Extra pages add more trackers, journal prompts, and planning templates.</div>
+      </div>
+
+      <div class="two-col">
+        <!-- Title -->
+        <div class="field-group">
+          <label class="field-label">Workbook title</label>
+          <input type="text" id="titleInput" placeholder="e.g. The Burnout Recovery Workbook" value="The Burnout Recovery Workbook">
+        </div>
+        <!-- Author -->
+        <div class="field-group">
+          <label class="field-label">Author name <span style="font-weight:400;color:#9aa192;">(optional)</span></label>
+          <input type="text" id="authorInput" placeholder="Your name">
+        </div>
+      </div>
+
+      <!-- Language -->
+      <div class="field-group">
+        <label class="field-label">Language</label>
+        <select id="languageInput">
+          <option value="English">English</option>
+        </select>
+      </div>
+
+      <button type="submit" class="btn-primary" id="generateBtn">Generate Workbook</button>
+    </form>
+  </div>
+</div>
+
+<!-- ================= TOOLBAR ================= -->
+<div id="toolbar" class="no-print">
+  <div class="tb-group">
+    <span class="tb-label">Audience</span>
+    <select id="tbAudience">
+      <option value="student">Student</option>
+      <option value="professional">Professional</option>
+    </select>
+  </div>
+  <div class="tb-group">
+    <span class="tb-label">Pages</span>
+    <input type="number" id="tbPageCount" min="10" max="100" value="30">
+  </div>
+  <div class="tb-spacer"></div>
+  <button class="tb-btn" id="btnPreview">Preview</button>
+  <button class="tb-btn" id="btnPrint">Print</button>
+  <button class="tb-btn primary" id="btnExportPdf">Export as PDF</button>
+  <button class="tb-btn danger" id="btnReset">Reset</button>
+</div>
+
+<!-- ================= WORKBOOK STAGE ================= -->
+<div id="workbook-stage"></div>
+
+<!-- ================= AUTOSAVE TOAST ================= -->
+<div id="autosave-toast" class="no-print">Saved</div>
+
+<script>
+/* ============================================================
+   STATE
+   ============================================================ */
+const state = {
+  audience: 'student',
+  pageCount: 30,
+  title: 'The Burnout Recovery Workbook',
+  author: '',
+  language: 'English'
+};
+
+/* ============================================================
+   PASSKEY LOCK + LOCAL PERSISTENCE ("save memory" / app-like behavior)
+   All data stays on this device, in the browser's local storage —
+   nothing is sent anywhere.
+   ============================================================ */
+const PASSKEY = 'Getridofthis567';
+const LS_UNLOCK = 'burnoutWorkbook.unlocked';
+const LS_STATE = 'burnoutWorkbook.state';
+const LS_ENTRIES = 'burnoutWorkbook.entries';
+const LS_GENERATED = 'burnoutWorkbook.wasGenerated';
+
+function safeStorage() {
+  try { localStorage.setItem('__t', '1'); localStorage.removeItem('__t'); return localStorage; }
+  catch (e) { return null; } // e.g. file:// restrictions or private browsing
+}
+const LS = safeStorage();
+
+function saveState() {
+  if (!LS) return;
+  LS.setItem(LS_STATE, JSON.stringify(state));
+  LS.setItem(LS_GENERATED, 'true');
+}
+function loadState() {
+  if (!LS) return null;
+  try { return JSON.parse(LS.getItem(LS_STATE) || 'null'); } catch (e) { return null; }
+}
+function loadEntries() {
+  if (!LS) return {};
+  try { return JSON.parse(LS.getItem(LS_ENTRIES) || '{}'); } catch (e) { return {}; }
+}
+let entries = {};
+let saveEntriesTimer = null;
+function persistEntry(key, value) {
+  entries[key] = value;
+  if (!LS) return;
+  clearTimeout(saveEntriesTimer);
+  saveEntriesTimer = setTimeout(() => {
+    LS.setItem(LS_ENTRIES, JSON.stringify(entries));
+    showAutosaveToast();
+  }, 400);
+}
+function showAutosaveToast() {
+  const t = document.getElementById('autosave-toast');
+  t.textContent = 'Saved';
+  t.classList.add('show');
+  clearTimeout(showAutosaveToast._timer);
+  showAutosaveToast._timer = setTimeout(() => t.classList.remove('show'), 1200);
+}
+
+/* ============================================================
+   SMALL UI HELPERS — building blocks used inside page templates
+   ============================================================ */
+const H = {
+  lines(n) {
+    let out = '<div class="lines">';
+    for (let i = 0; i < n; i++) out += '<div class="ln" contenteditable="true"></div>';
+    out += '</div>';
+    return out;
+  },
+  checklist(items) {
+    return '<ul class="check-list">' +
+      items.map(t => `<li><span class="chk"></span><span>${t}</span></li>`).join('') +
+      '</ul>';
+  },
+  ratingScale(label, low, high, max = 5) {
+    let dots = '';
+    for (let i = 1; i <= max; i++) dots += `<div class="rdot">${i}</div>`;
+    return `<div class="rating-row"><div class="r-label">${label}</div><div class="rating-dots">${dots}</div></div>
+      <div style="display:flex;justify-content:space-between;font-size:11px;color:#9aa192;margin:-8px 0 10px 74px;max-width:220px;"><span>${low}</span><span>${high}</span></div>`;
+  },
+  table(headers, rows) {
+    let out = '<table class="grid"><thead><tr>' + headers.map(h => `<th>${h}</th>`).join('') + '</tr></thead><tbody>';
+    rows.forEach(r => {
+      out += '<tr>' + r.map(c => {
+        // Blank cells become editable fill-in fields; anything else renders as-is
+        const cell = (c === '') ? '<span class="editable-cell" contenteditable="true"></span>' : c;
+        return `<td>${cell}</td>`;
+      }).join('') + '</tr>';
+    });
+    out += '</tbody></table>';
+    return out;
+  },
+  progress(pct, colorNote) {
+    return `<div class="progress-track"><div class="progress-fill" style="width:${pct}%"></div></div>`;
+  },
+  card(html) { return `<div class="card">${html}</div>`; },
+  grid2(a, b) { return `<div class="grid-2"><div>${a}</div><div>${b}</div></div>`; }
+};
+
+/* Botanical leaf SVG used only in the Professional theme */
+function leafSvg(size = 46) {
+  return `<svg width="${size}" height="${size}" viewBox="0 0 48 48" fill="none" xmlns="http://www.w3.org/2000/svg">
+    <path d="M8 40C8 24 18 8 40 8C40 26 30 40 8 40Z" fill="#c9dcb8" opacity="0.55"/>
+    <path d="M8 40C20 32 28 20 40 8" stroke="#7f9a70" stroke-width="1.3" fill="none"/>
+  </svg>`;
+}
+
+/* Wrap a page's inner content in the standard page shell */
+function pageShell({ eyebrow = '', title = '', subtitle = '', bodyHtml = '', bare = false }) {
+  const leaf = state.audience === 'professional'
+    ? `<div class="leaf-accent" style="top:14mm;right:14mm;">${leafSvg(40)}</div>` : '';
+  if (bare) {
+    return `<div class="page-body">${bodyHtml}</div>${leaf}`;
+  }
+  return `
+    <div class="page-header">
+      ${eyebrow ? `<div class="page-eyebrow">${eyebrow}</div>` : ''}
+      <h2 class="page-title">${title}</h2>
+      ${subtitle ? `<p class="page-subtitle">${subtitle}</p>` : ''}
+      <div class="page-divider"></div>
+    </div>
+    <div class="page-body">${bodyHtml}</div>
+    ${leaf}
+  `;
+}
+
+/* ============================================================
+   CORE PAGE TEMPLATES
+   Each function returns { title, html } for one page.
+   ============================================================ */
+
+function pageCover() {
+  const mark = state.audience === 'professional' ? leafSvg(64) : '<div style="width:14px;height:14px;border-radius:50%;background:#111;"></div>';
+  return `
+    <div class="page-body" style="display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;height:100%;">
+      <div style="margin-bottom:26px;">${mark}</div>
+      <div class="page-eyebrow" style="margin-bottom:18px;">${state.language} Edition</div>
+      <h1 class="cover-mark" style="font-size:40px;line-height:1.15;max-width:80%;font-weight:800;letter-spacing:-.01em;">${escapeHtml(state.title)}</h1>
+      <p style="margin-top:18px;font-size:14.5px;color:#7c8375;max-width:70%;">A guided journal and planning companion for recognizing burnout, restoring balance, and rebuilding sustainable energy — one page at a time.</p>
+      ${state.author ? `<p style="margin-top:34px;font-size:13px;letter-spacing:.04em;text-transform:uppercase;color:#9aa192;">By ${escapeHtml(state.author)}</p>` : ''}
+    </div>`;
+}
+
+function pageCopyright() {
+  return pageShell({
+    eyebrow: 'Legal',
+    title: 'Copyright &amp; Disclaimer',
+    bodyHtml: `
+      <p class="copy">&copy; ${new Date().getFullYear()} ${state.author ? escapeHtml(state.author) : 'The Author'}. All rights reserved. No part of this workbook may be reproduced, distributed, or transmitted for commercial resale without prior written permission, except for personal, non-commercial use by the original purchaser.</p>
+      <p class="copy">This workbook is intended for general educational and self-reflection purposes only. It is not a substitute for professional medical, psychological, or psychiatric advice, diagnosis, or treatment. The exercises, prompts, and trackers included here are designed to support healthy habits and self-awareness, not to diagnose or treat any medical or mental health condition.</p>
+      <p class="copy">If you are experiencing significant distress, persistent exhaustion, or symptoms that concern you, please consult a qualified healthcare provider, counselor, or therapist. In a crisis, contact your local emergency services or a crisis helpline immediately.</p>
+      <p class="copy">By using this workbook, you acknowledge that you are responsible for your own wellbeing and that the author assumes no liability for outcomes resulting from its use.</p>
+    `
+  });
+}
+
+function pageIntro() {
+  return pageShell({
+    eyebrow: 'Welcome',
+    title: 'How To Use This Workbook',
+    subtitle: 'A short guide before you begin.',
+    bodyHtml: `
+      <p class="copy">Burnout rarely announces itself all at once. It tends to build quietly, through small overdrafts of energy that accumulate over weeks or months. This workbook is designed to help you notice that build-up early, understand what is driving it, and take practical, gentle steps back toward balance.</p>
+      <p class="copy">There is no single correct way to move through these pages. You might complete them in order over several weeks, dip into whichever section matches how you feel today, or return to your favorite trackers again and again. Progress here is measured in honesty and consistency, not perfection.</p>
+      ${H.card(`
+        <strong style="font-size:13.5px;">A few suggestions to get the most from this workbook:</strong>
+        ${H.checklist([
+          'Set aside 10–15 quiet minutes before you begin any section.',
+          'Answer honestly — this workbook is private and judgment-free.',
+          'Revisit trackers weekly to notice patterns over time.',
+          'Treat setbacks as information, not failure.',
+          'Celebrate small wins as you notice your energy shifting.'
+        ])}
+      `)}
+    `
+  });
+}
+
+function pageUnderstanding() {
+  return pageShell({
+    eyebrow: 'Foundations',
+    title: 'Understanding Burnout',
+    subtitle: 'What it is, and why it happens.',
+    bodyHtml: `
+      <p class="copy">Burnout is often described as a state of physical, emotional, and mental exhaustion caused by prolonged or excessive stress. It commonly develops when the demands placed on you — at work, school, or home — consistently outweigh the resources you have to meet them.</p>
+      <p class="copy">Unlike ordinary tiredness, burnout tends to persist even after rest, and it often changes how you feel about the things you used to care about. It can show up as reduced motivation, a sense of detachment, or a nagging feeling of never doing enough.</p>
+      ${H.grid2(
+        H.card('<strong style="font-size:13px;">Common contributors</strong>' + H.checklist(['Chronic overwork without recovery time','Lack of control over your schedule','Unclear expectations or goals','Insufficient recognition or support','Values misaligned with daily tasks'])),
+        H.card('<strong style="font-size:13px;">What recovery looks like</strong>' + H.checklist(['Restored, steadier energy across the day','Renewed interest in meaningful activities','Clearer boundaries around time and energy','A greater sense of control','Rest that actually feels restful'])) 
+      )}
+    `
+  });
+}
+
+function pageSigns() {
+  return pageShell({
+    eyebrow: 'Foundations',
+    title: 'Signs &amp; Symptoms',
+    subtitle: 'Recognizing the early signals.',
+    bodyHtml: `
+      <p class="copy">Burnout affects people differently, but many share a similar set of signals across the body, mind, and behavior. Reviewing this list is not about self-diagnosis — it is about building awareness of your own patterns.</p>
+      ${H.table(['Category','Common Signals'], [
+        ['Physical','Persistent fatigue, headaches, changes in sleep or appetite'],
+        ['Emotional','Irritability, cynicism, feeling overwhelmed or numb'],
+        ['Mental','Trouble concentrating, forgetfulness, indecision'],
+        ['Behavioral','Withdrawing from others, procrastination, reduced performance']
+      ])}
+      <p class="copy" style="margin-top:6px;">Circle any signals below that feel familiar to you this month:</p>
+      ${H.checklist(['Exhaustion that sleep doesn\'t fully resolve','Feeling detached from work or studies','Reduced sense of accomplishment','Increased cynicism or negativity','Physical tension — headaches, jaw clenching, tight shoulders','Difficulty focusing on tasks that once felt easy'])}
+    `
+  });
+}
+
+function pageSelfAssessment() {
+  return pageShell({
+    eyebrow: 'Assessment',
+    title: 'Burnout Self-Assessment',
+    subtitle: 'Rate how each statement reflects your last two weeks.',
+    bodyHtml: `
+      ${H.ratingScale('Energy levels','Depleted','Energized')}
+      ${H.ratingScale('Motivation','Very low','Strong')}
+      ${H.ratingScale('Sleep quality','Poor','Restful')}
+      ${H.ratingScale('Emotional resilience','Fragile','Steady')}
+      ${H.ratingScale('Sense of control','Overwhelmed','In control')}
+      ${H.ratingScale('Enjoyment of daily tasks','Absent','Present')}
+      <p class="copy" style="margin-top:10px;">What did you notice while rating yourself?</p>
+      ${H.lines(4)}
+    `
+  });
+}
+
+function pageTriggers() {
+  return pageShell({
+    eyebrow: 'Assessment',
+    title: 'Stress Trigger Identification',
+    subtitle: 'Naming what drains you is the first step to managing it.',
+    bodyHtml: `
+      <p class="copy">List the situations, people, or tasks that most reliably leave you feeling drained. Be specific — "meetings" is useful, but "back-to-back meetings with no breaks" is more useful still.</p>
+      ${H.table(['Trigger','How it shows up in your body','Possible response'], [
+        ['','',''], ['','',''], ['','',''], ['','','']
+      ])}
+      <p class="copy">Which single trigger, if reduced by 20%, would make the biggest difference to your week?</p>
+      ${H.lines(3)}
+    `
+  });
+}
+
+function pageEnergyAudit() {
+  return pageShell({
+    eyebrow: 'Assessment',
+    title: 'Energy Audit',
+    subtitle: 'Track what fills your tank versus what empties it.',
+    bodyHtml: `
+      ${H.grid2(
+        H.card('<strong style="font-size:13px;">Energy givers</strong>' + H.lines(5)),
+        H.card('<strong style="font-size:13px;">Energy drains</strong>' + H.lines(5))
+      )}
+      <p class="copy">Looking at both lists, what is one energy-draining activity you could reduce this week, and one energy-giving activity you could increase?</p>
+      ${H.lines(3)}
+    `
+  });
+}
+
+function pageValues() {
+  return pageShell({
+    eyebrow: 'Clarity',
+    title: 'Values &amp; Priorities',
+    subtitle: 'Realigning your time with what matters most.',
+    bodyHtml: `
+      <p class="copy">Burnout often deepens when daily life drifts away from what we actually value. Use this page to reconnect with your priorities.</p>
+      <p class="copy">My top five values right now are:</p>
+      ${H.lines(5)}
+      <p class="copy">Where does my current schedule align with these values? Where does it conflict?</p>
+      ${H.lines(4)}
+    `
+  });
+}
+
+function pageBoundaries() {
+  return pageShell({
+    eyebrow: 'Practice',
+    title: 'Boundary Setting',
+    subtitle: 'Protecting your time and energy with clarity.',
+    bodyHtml: `
+      <p class="copy">A boundary is simply a clear statement of what you need in order to function well. Boundaries protect relationships as much as they protect you, by preventing quiet resentment from building up.</p>
+      ${H.card('<strong style="font-size:13px;">Try this simple structure:</strong><p class="copy" style="margin-top:8px;">"I can/cannot ___. What I can offer instead is ___."</p>')}
+      <p class="copy">One boundary I need to set this week:</p>
+      ${H.lines(3)}
+      <p class="copy">With whom, and how will I communicate it?</p>
+      ${H.lines(3)}
+    `
+  });
+}
+
+function pageSelfCarePlanner() {
+  return pageShell({
+    eyebrow: 'Planning',
+    title: 'Self-Care Planner',
+    subtitle: 'Small, repeatable actions across four areas of wellbeing.',
+    bodyHtml: `
+      ${H.table(['Area','This week\'s action','Frequency'], [
+        ['Physical','',''], ['Emotional','',''], ['Social','',''], ['Mental','','']
+      ])}
+      <p class="copy">Which of these feels most overdue right now?</p>
+      ${H.lines(2)}
+    `
+  });
+}
+
+function pageMorningRoutine() {
+  return pageShell({
+    eyebrow: 'Rhythm',
+    title: 'Morning Routine',
+    subtitle: 'Designing a gentler start to your day.',
+    bodyHtml: `
+      ${H.checklist(['Wake without immediately checking your phone','Hydrate before caffeine','A few minutes of stretching or fresh air','Set one intention for the day','Eat something before rushing out'])}
+      <p class="copy">My ideal morning routine, step by step:</p>
+      ${H.lines(5)}
+    `
+  });
+}
+
+function pageEveningRoutine() {
+  return pageShell({
+    eyebrow: 'Rhythm',
+    title: 'Evening Routine',
+    subtitle: 'Closing the day with intention.',
+    bodyHtml: `
+      ${H.checklist(['Set a consistent wind-down time','Dim lights and reduce screens an hour before bed','Write down tomorrow\'s top priority so your mind can rest','A calming activity — reading, stretching, or breathing','Reflect on one good moment from today'])}
+      <p class="copy">My ideal evening routine, step by step:</p>
+      ${H.lines(5)}
+    `
+  });
+}
+
+function daysHeader() { return ['Mon','Tue','Wed','Thu','Fri','Sat','Sun']; }
+
+function pageSleepTracker(weekLabel = 'Week 1') {
+  return pageShell({
+    eyebrow: 'Tracker',
+    title: 'Sleep Tracker',
+    subtitle: weekLabel,
+    bodyHtml: `
+      ${H.table(['Day','Bedtime','Wake time','Hours slept','Quality (1–5)'], daysHeader().map(d => [d,'','','','']))}
+      <p class="copy">Notes on sleep patterns this week:</p>
+      ${H.lines(3)}
+    `
+  });
+}
+
+function pageMoodTracker(weekLabel = 'Week 1') {
+  return pageShell({
+    eyebrow: 'Tracker',
+    title: 'Mood Tracker',
+    subtitle: weekLabel,
+    bodyHtml: `
+      ${H.table(['Day','Morning mood','Evening mood','What influenced it'], daysHeader().map(d => [d,'','','']))}
+      <p class="copy">One pattern I noticed in my mood this week:</p>
+      ${H.lines(2)}
+    `
+  });
+}
+
+function pageHydrationTracker(weekLabel = 'Week 1') {
+  let cells = '';
+  for (let i = 0; i < 8; i++) cells += '<span class="chk" style="display:inline-block;margin-right:8px;"></span>';
+  return pageShell({
+    eyebrow: 'Tracker',
+    title: 'Hydration Tracker',
+    subtitle: weekLabel + ' — check a box for every glass of water',
+    bodyHtml: `
+      ${H.table(['Day','Glasses of water'], daysHeader().map(d => [d, cells]))}
+    `
+  });
+}
+
+function pageHabitTracker(weekLabel = 'Week 1') {
+  return pageShell({
+    eyebrow: 'Tracker',
+    title: 'Habit Tracker',
+    subtitle: weekLabel + ' — mark each day you complete your chosen habits',
+    bodyHtml: `
+      ${H.table(['Habit', ...daysHeader()], [
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', ''],
+        ['', '', '', '', '', '', '', '']
+      ])}
+    `
+  });
+}
+
+function pageGratitude(dayLabel = '') {
+  return pageShell({
+    eyebrow: 'Journal',
+    title: 'Gratitude Journal' + (dayLabel ? ` — ${dayLabel}` : ''),
+    subtitle: 'Three things, however small, that you\'re grateful for today.',
+    bodyHtml: `
+      ${H.lines(3)}
+      <p class="copy">One moment today that felt good, in detail:</p>
+      ${H.lines(4)}
+    `
+  });
+}
+
+function pageReflection(num = 1) {
+  const prompts = [
+    'What has been the hardest part of my week, and what helped me get through it?',
+    'When did I feel most like myself recently?',
+    'What is one thing I\'m proud of, even if it feels small?',
+    'What would I tell a friend who was feeling the way I feel right now?',
+    'What is draining me that I have the power to change?',
+    'What does "enough" look like for me today?',
+    'Where did I show myself patience this week?',
+    'What is one fear about slowing down, and is it actually true?'
+  ];
+  const prompt = prompts[(num - 1) % prompts.length];
+  return pageShell({
+    eyebrow: 'Journal',
+    title: `Reflection Page ${num}`,
+    subtitle: prompt,
+    bodyHtml: `${H.lines(10)}`
+  });
+}
+
+function pageWeeklyPlanner(weekLabel = 'Week 1') {
+  return pageShell({
+    eyebrow: 'Planning',
+    title: 'Weekly Planner',
+    subtitle: weekLabel,
+    bodyHtml: `
+      ${H.table(['Day','Priority','Self-care commitment'], daysHeader().map(d => [d,'','']))}
+      <p class="copy">My non-negotiable rest time this week:</p>
+      ${H.lines(2)}
+    `
+  });
+}
+
+function pageWeeklyReview(weekLabel = 'Week 1') {
+  return pageShell({
+    eyebrow: 'Planning',
+    title: 'Weekly Review',
+    subtitle: weekLabel,
+    bodyHtml: `
+      ${H.ratingScale('Overall energy this week','Low','High')}
+      ${H.ratingScale('How well I honored my boundaries','Poorly','Very well')}
+      <p class="copy">What worked well this week?</p>
+      ${H.lines(2)}
+      <p class="copy">What would I adjust for next week?</p>
+      ${H.lines(2)}
+    `
+  });
+}
+
+function pageGoalPlanner() {
+  return pageShell({
+    eyebrow: 'Planning',
+    title: 'Goal Planner',
+    subtitle: 'Set goals that support recovery rather than add pressure.',
+    bodyHtml: `
+      ${H.table(['Goal','Why it matters','First small step','Target date'], [
+        ['','','',''], ['','','',''], ['','','','']
+      ])}
+    `
+  });
+}
+
+function pageMindfulness(num = 1) {
+  const exercises = [
+    { t: 'Box Breathing', d: 'Inhale for 4 counts, hold for 4, exhale for 4, hold for 4. Repeat for 2 minutes.' },
+    { t: '5-4-3-2-1 Grounding', d: 'Notice 5 things you see, 4 you can touch, 3 you hear, 2 you smell, 1 you taste.' },
+    { t: 'Body Scan', d: 'Slowly bring attention from your toes to your head, noticing tension without judgment.' },
+    { t: 'Single-Task Focus', d: 'Choose one task and give it your full attention for 10 minutes, phone away.' },
+    { t: 'Mindful Walking', d: 'Walk slowly for five minutes, noticing each footstep and breath.' }
+  ];
+  const ex = exercises[(num - 1) % exercises.length];
+  return pageShell({
+    eyebrow: 'Practice',
+    title: 'Mindfulness Exercise',
+    subtitle: ex.t,
+    bodyHtml: `
+      <p class="copy">${ex.d}</p>
+      <p class="copy">How did this exercise feel? What did you notice?</p>
+      ${H.lines(4)}
+    `
+  });
+}
+
+function pageRelaxation(num = 1) {
+  const techniques = [
+    { t: 'Progressive Muscle Relaxation', d: 'Tense each muscle group for 5 seconds, then release, working from your feet up to your face.' },
+    { t: 'Slow Exhale Breathing', d: 'Make your exhale twice as long as your inhale to gently calm your nervous system.' },
+    { t: 'Warm Comfort Ritual', d: 'A warm drink, blanket, or bath can signal safety to the body after a demanding day.' },
+    { t: 'Nature Pause', d: 'Spend ten minutes outdoors without your phone, simply observing your surroundings.' }
+  ];
+  const t = techniques[(num - 1) % techniques.length];
+  return pageShell({
+    eyebrow: 'Practice',
+    title: 'Relaxation Technique',
+    subtitle: t.t,
+    bodyHtml: `
+      <p class="copy">${t.d}</p>
+      <p class="copy">When could I realistically build this into my week?</p>
+      ${H.lines(3)}
+    `
+  });
+}
+
+function pageAffirmations(num = 1) {
+  const sets = [
+    ['I am allowed to rest without earning it.','My worth is not measured by my productivity.','I am doing the best I can with what I have today.'],
+    ['Small steps forward still count as progress.','I can set boundaries and still be kind.','It is safe for me to slow down.'],
+    ['I trust myself to know what I need.','I am allowed to change my mind and my pace.','My energy deserves protection.']
+  ];
+  const set = sets[(num - 1) % sets.length];
+  return pageShell({
+    eyebrow: 'Practice',
+    title: 'Positive Affirmations',
+    subtitle: 'Read slowly. Choose one to return to today.',
+    bodyHtml: `
+      ${set.map(a => H.card(`<p class="copy" style="font-size:16px;text-align:center;font-style:italic;margin:0;">"${a}"</p>`)).join('')}
+      <p class="copy">Write your own affirmation:</p>
+      ${H.lines(2)}
+    `
+  });
+}
+
+function pageProgressReview() {
+  return pageShell({
+    eyebrow: 'Review',
+    title: 'Progress Review',
+    subtitle: 'Looking back before looking forward.',
+    bodyHtml: `
+      ${H.ratingScale('Energy compared to when I started','Much lower','Much higher')}
+      ${H.ratingScale('Confidence in managing stress','Much lower','Much higher')}
+      <p class="copy">What has changed since I began this workbook?</p>
+      ${H.lines(4)}
+      <p class="copy">What still needs attention?</p>
+      ${H.lines(3)}
+    `
+  });
+}
+
+function pageFutureAction() {
+  return pageShell({
+    eyebrow: 'Looking Ahead',
+    title: 'Future Action Plan',
+    subtitle: 'Turning insight into a sustainable path forward.',
+    bodyHtml: `
+      ${H.table(['If I notice...','I will...'], [['','' ], ['',''], ['','']])}
+      <p class="copy">My personal early-warning signs of burnout to watch for:</p>
+      ${H.lines(3)}
+      <p class="copy">My go-to recovery plan when I notice them:</p>
+      ${H.lines(3)}
+    `
+  });
+}
+
+function pageNotes(label = '') {
+  return pageShell({
+    eyebrow: 'Notes',
+    title: label ? `Notes — ${label}` : 'Notes',
+    subtitle: 'Use this space freely.',
+    bodyHtml: `${H.lines(16)}`
+  });
+}
+
+function pageClosing() {
+  return pageShell({
+    eyebrow: 'Closing',
+    title: 'A Final Word of Encouragement',
+    bodyHtml: `
+      <p class="copy">Recovering from burnout is rarely a straight line. There will be steady weeks and harder ones, and both are part of the process. What matters most is that you kept coming back — to rest, to reflection, and to yourself.</p>
+      <p class="copy">Carry forward whatever served you from these pages: a routine, a boundary, a breathing exercise, or simply the habit of checking in with yourself honestly. That practice, more than any single page, is what sustains change.</p>
+      <p class="copy" style="margin-top:20px;font-style:italic;">You are allowed to move slowly. You are allowed to rest. You are doing better than you think.</p>
+    `
+  });
+}
+
+function pageMonthlyOverview(label = 'Month 1') {
+  return pageShell({
+    eyebrow: 'Planning',
+    title: 'Monthly Overview',
+    subtitle: label,
+    bodyHtml: `
+      ${H.table(['Week','Focus','Win to celebrate'], [
+        ['Week 1','',''], ['Week 2','',''], ['Week 3','',''], ['Week 4','','']
+      ])}
+      <p class="copy">One theme I want to carry through this month:</p>
+      ${H.lines(2)}
+    `
+  });
+}
+
+function pageLetterToSelf(num = 1) {
+  const prompts = [
+    'Write a short letter to yourself for the days you feel depleted.',
+    'Write a letter to your future self, six months from now.',
+    'Write a letter to the version of you who first felt burned out — what would you tell them?'
+  ];
+  return pageShell({
+    eyebrow: 'Journal',
+    title: 'A Letter To Myself',
+    subtitle: prompts[(num - 1) % prompts.length],
+    bodyHtml: `${H.lines(12)}`
+  });
+}
+
+function pageWinsJournal(label = '') {
+  return pageShell({
+    eyebrow: 'Journal',
+    title: 'Wins Journal' + (label ? ` — ${label}` : ''),
+    subtitle: 'Recovery includes noticing what\'s going right, not only what\'s hard.',
+    bodyHtml: `
+      <p class="copy">Three wins, big or small, from recent days:</p>
+      ${H.lines(3)}
+      <p class="copy">Who or what supported these wins?</p>
+      ${H.lines(2)}
+    `
+  });
+}
+
+function pageBoundariesInPractice(num = 1) {
+  return pageShell({
+    eyebrow: 'Practice',
+    title: 'Boundaries In Practice',
+    subtitle: 'Real situations, planned responses.',
+    bodyHtml: `
+      ${H.table(['Situation','My honest limit','A kind way to say it'], [['','',''], ['','',''], ['','','']])}
+    `
+  });
+}
+
+function pageBodyCheckIn(label = '') {
+  return pageShell({
+    eyebrow: 'Tracker',
+    title: 'Body Check-In' + (label ? ` — ${label}` : ''),
+    subtitle: 'A brief physical scan for tension and fatigue.',
+    bodyHtml: `
+      ${H.ratingScale('Overall tension','Relaxed','Very tense')}
+      ${H.ratingScale('Physical energy','Depleted','Energized')}
+      <p class="copy">Where am I holding tension today?</p>
+      ${H.lines(3)}
+    `
+  });
+}
+
+/* ============================================================
+   PAGE PLAN BUILDER
+   Decides which templates to use for the requested page count.
+   ============================================================ */
+function buildPagePlan(count) {
+  // Fixed anchor pages that should always appear (front and back matter)
+  const anchors = [
+    () => ({ title: state.title, html: pageCover(), bare: true }),
+    () => ({ title: 'Copyright & Disclaimer', html: pageCopyright() }),
+    () => ({ title: 'How To Use This Workbook', html: pageIntro() }),
+    () => ({ title: 'Understanding Burnout', html: pageUnderstanding() }),
+    () => ({ title: 'Signs & Symptoms', html: pageSigns() }),
+    () => ({ title: 'Burnout Self-Assessment', html: pageSelfAssessment() }),
+    () => ({ title: 'Stress Trigger Identification', html: pageTriggers() }),
+    () => ({ title: 'Energy Audit', html: pageEnergyAudit() }),
+    () => ({ title: 'Values & Priorities', html: pageValues() }),
+    () => ({ title: 'Boundary Setting', html: pageBoundaries() }),
+    () => ({ title: 'Self-Care Planner', html: pageSelfCarePlanner() }),
+    () => ({ title: 'Morning Routine', html: pageMorningRoutine() }),
+    () => ({ title: 'Evening Routine', html: pageEveningRoutine() }),
+    () => ({ title: 'Sleep Tracker', html: pageSleepTracker('Week 1') }),
+    () => ({ title: 'Mood Tracker', html: pageMoodTracker('Week 1') }),
+    () => ({ title: 'Hydration Tracker', html: pageHydrationTracker('Week 1') }),
+    () => ({ title: 'Habit Tracker', html: pageHabitTracker('Week 1') }),
+    () => ({ title: 'Gratitude Journal', html: pageGratitude() }),
+    () => ({ title: 'Reflection Page', html: pageReflection(1) }),
+    () => ({ title: 'Weekly Planner', html: pageWeeklyPlanner('Week 1') }),
+    () => ({ title: 'Weekly Review', html: pageWeeklyReview('Week 1') }),
+    () => ({ title: 'Goal Planner', html: pageGoalPlanner() }),
+    () => ({ title: 'Mindfulness Exercise', html: pageMindfulness(1) }),
+    () => ({ title: 'Relaxation Technique', html: pageRelaxation(1) }),
+    () => ({ title: 'Positive Affirmations', html: pageAffirmations(1) }),
+    () => ({ title: 'Progress Review', html: pageProgressReview() }),
+    () => ({ title: 'Future Action Plan', html: pageFutureAction() }),
+    () => ({ title: 'Notes', html: pageNotes() }),
+    () => ({ title: 'Closing Encouragement', html: pageClosing() })
+  ];
+
+  // Minimal essential subset used when the user asks for the smallest workbook (10 pages)
+  const essentialIdx = [0, 1, 2, 5, 10, 14, 17, 19, 24, 27]; // 10 pages
+
+  let plan = [];
+
+  if (count <= anchors.length) {
+    // Trim intelligently: keep essentials first, then fill remaining slots
+    // by walking the full anchor list in order and skipping until we hit target count.
+    if (count <= essentialIdx.length) {
+      plan = essentialIdx.slice(0, count).map(i => anchors[i]);
+    } else {
+      // start from essentials, then add back other anchors in original order until count reached
+      const chosen = new Set(essentialIdx);
+      plan = essentialIdx.map(i => anchors[i]);
+      for (let i = 0; i < anchors.length && plan.length < count; i++) {
+        if (!chosen.has(i)) { plan.push(anchors[i]); chosen.add(i); }
+      }
+      // restore natural front-to-back order
+      plan = anchors.filter((_, i) => chosen.has(i));
+    }
+    return plan.map(fn => fn());
+  }
+
+  // Count exceeds the core set — build full anchor list, then intelligently
+  // expand with additional weeks / variety pages, inserted before the closing pages.
+  const closingCount = 2; // Notes + Closing stay at the very end
+  const front = anchors.slice(0, anchors.length - closingCount);
+  const back = anchors.slice(anchors.length - closingCount);
+
+  const extra = count - anchors.length;
+  const extraPages = [];
+
+  // Pool of expansion generators — cycled with incrementing labels for variety
+  let week = 2, month = 1, refl = 2, mind = 2, relax = 2, affirm = 2, letter = 1, notesIdx = 1;
+  const pool = [
+    () => ({ title: 'Weekly Planner', html: pageWeeklyPlanner(`Week ${week}`) }),
+    () => ({ title: 'Weekly Review', html: pageWeeklyReview(`Week ${week++}`) }),
+    () => ({ title: 'Sleep Tracker', html: pageSleepTracker(`Week ${week}`) }),
+    () => ({ title: 'Mood Tracker', html: pageMoodTracker(`Week ${week}`) }),
+    () => ({ title: 'Hydration Tracker', html: pageHydrationTracker(`Week ${week}`) }),
+    () => ({ title: 'Habit Tracker', html: pageHabitTracker(`Week ${week}`) }),
+    () => ({ title: 'Gratitude Journal', html: pageGratitude(`Day ${week}`) }),
+    () => ({ title: 'Reflection Page', html: pageReflection(refl++) }),
+    () => ({ title: 'Mindfulness Exercise', html: pageMindfulness(mind++) }),
+    () => ({ title: 'Relaxation Technique', html: pageRelaxation(relax++) }),
+    () => ({ title: 'Positive Affirmations', html: pageAffirmations(affirm++) }),
+    () => ({ title: 'Monthly Overview', html: pageMonthlyOverview(`Month ${month++}`) }),
+    () => ({ title: 'A Letter To Myself', html: pageLetterToSelf(letter++) }),
+    () => ({ title: 'Wins Journal', html: pageWinsJournal(`Week ${week}`) }),
+    () => ({ title: 'Boundaries In Practice', html: pageBoundariesInPractice() }),
+    () => ({ title: 'Body Check-In', html: pageBodyCheckIn(`Week ${week}`) }),
+    () => ({ title: 'Notes', html: pageNotes(`Page ${notesIdx++}`) })
+  ];
+
+  for (let i = 0; i < extra; i++) {
+    extraPages.push(pool[i % pool.length]());
+  }
+
+  const fullPlan = [...front, ...extraPages.map(p => () => p), ...back];
+  return fullPlan.map(fn => (typeof fn === 'function' ? fn() : fn));
+}
+
+/* ============================================================
+   RENDERING
+   ============================================================ */
+function escapeHtml(str) {
+  const div = document.createElement('div');
+  div.textContent = str;
+  return div.innerHTML;
+}
+
+function renderWorkbook() {
+  const stage = document.getElementById('workbook-stage');
+  stage.className = state.audience === 'professional' ? 'theme-professional show' : 'theme-student show';
+  stage.innerHTML = '';
+
+  const pages = buildPagePlan(state.pageCount);
+
+  pages.forEach((p, i) => {
+    const pageEl = document.createElement('div');
+    pageEl.className = 'page';
+    pageEl.innerHTML = p.html + `<div class="page-number">${i + 1}</div>`;
+    stage.appendChild(pageEl);
+  });
+
+  wireUpPersistence(stage);
+  saveState();
+}
+
+/* Assigns a stable key to every editable element based on its position, restores
+   any previously saved value/checked-state for that key, and saves on change. */
+function wireUpPersistence(stage) {
+  const pageEls = stage.querySelectorAll('.page');
+  pageEls.forEach((pageEl, pageIndex) => {
+    // Writing lines
+    pageEl.querySelectorAll('.ln').forEach((el, i) => {
+      const key = `p${pageIndex}-ln${i}`;
+      if (entries[key]) el.textContent = entries[key];
+      el.addEventListener('input', () => persistEntry(key, el.textContent));
+    });
+    // Editable table cells
+    pageEl.querySelectorAll('.editable-cell').forEach((el, i) => {
+      const key = `p${pageIndex}-cell${i}`;
+      if (entries[key]) el.textContent = entries[key];
+      el.addEventListener('input', () => persistEntry(key, el.textContent));
+    });
+    // Checkboxes — click to toggle, state is saved
+    pageEl.querySelectorAll('.chk').forEach((el, i) => {
+      const key = `p${pageIndex}-chk${i}`;
+      if (entries[key]) el.classList.add('checked');
+      el.addEventListener('click', () => {
+        el.classList.toggle('checked');
+        persistEntry(key, el.classList.contains('checked'));
+      });
+    });
+  });
+}
+
+/* ============================================================
+   SETUP SCREEN INTERACTIONS
+   ============================================================ */
+const choiceCards = document.querySelectorAll('.choice-card');
+choiceCards.forEach(card => {
+  card.addEventListener('click', () => {
+    choiceCards.forEach(c => c.classList.remove('active'));
+    card.classList.add('active');
+    state.audience = card.dataset.audience;
+  });
+});
+
+const pageCountRange = document.getElementById('pageCountRange');
+const pageCountValue = document.getElementById('pageCountValue');
+pageCountRange.addEventListener('input', () => {
+  pageCountValue.textContent = pageCountRange.value;
+  state.pageCount = parseInt(pageCountRange.value, 10);
+});
+
+document.getElementById('setup-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  state.title = document.getElementById('titleInput').value.trim() || 'The Burnout Recovery Workbook';
+  state.author = document.getElementById('authorInput').value.trim();
+  state.language = document.getElementById('languageInput').value;
+  state.pageCount = Math.max(10, Math.min(100, parseInt(pageCountRange.value, 10)));
+
+  // Sync toolbar controls
+  document.getElementById('tbAudience').value = state.audience;
+  document.getElementById('tbPageCount').value = state.pageCount;
+
+  document.getElementById('setup-screen').classList.remove('show');
+  document.getElementById('toolbar').classList.add('show');
+  renderWorkbook();
+  window.scrollTo({ top: 0, behavior: 'instant' in window ? 'instant' : 'auto' });
+});
+
+/* ============================================================
+   TOOLBAR INTERACTIONS — instant regeneration
+   ============================================================ */
+document.getElementById('tbAudience').addEventListener('change', (e) => {
+  state.audience = e.target.value;
+  renderWorkbook();
+});
+
+document.getElementById('tbPageCount').addEventListener('change', (e) => {
+  let v = parseInt(e.target.value, 10);
+  if (isNaN(v)) v = 30;
+  v = Math.max(10, Math.min(100, v));
+  e.target.value = v;
+  state.pageCount = v;
+  renderWorkbook();
+});
+
+document.getElementById('btnPreview').addEventListener('click', () => {
+  document.getElementById('workbook-stage').scrollIntoView({ behavior: 'smooth', block: 'start' });
+});
+
+document.getElementById('btnPrint').addEventListener('click', () => window.print());
+document.getElementById('btnExportPdf').addEventListener('click', () => {
+  alert('In the print dialog that opens, choose "Save as PDF" as the destination to export your workbook.');
+  window.print();
+});
+
+document.getElementById('btnReset').addEventListener('click', () => {
+  if (!confirm('Reset and return to the setup screen? This closes the current preview.')) return;
+  document.getElementById('toolbar').classList.remove('show');
+  document.getElementById('workbook-stage').classList.remove('show');
+  document.getElementById('workbook-stage').innerHTML = '';
+  document.getElementById('setup-screen').classList.add('show');
+  document.getElementById('resume-banner').classList.toggle('show', !!loadState());
+  window.scrollTo({ top: 0 });
+
+  if (confirm('Also clear all your saved answers, checkmarks, and settings from this device?')) {
+    if (LS) { LS.removeItem(LS_STATE); LS.removeItem(LS_ENTRIES); LS.removeItem(LS_GENERATED); }
+    entries = {};
+    document.getElementById('resume-banner').classList.remove('show');
+  }
+});
+
+/* ============================================================
+   PASSKEY LOCK — form handling
+   ============================================================ */
+document.getElementById('lock-form').addEventListener('submit', (e) => {
+  e.preventDefault();
+  const val = document.getElementById('lock-input').value;
+  if (val === PASSKEY) {
+    if (LS) LS.setItem(LS_UNLOCK, 'true');
+    document.getElementById('lock-screen').classList.add('hide');
+    showSetupOrResume();
+  } else {
+    const card = document.getElementById('lock-card');
+    document.getElementById('lock-error').textContent = 'Incorrect passkey. Please try again.';
+    card.classList.remove('shake');
+    void card.offsetWidth; // restart animation
+    card.classList.add('shake');
+    document.getElementById('lock-input').value = '';
+    document.getElementById('lock-input').focus();
+  }
+});
+
+/* Prefill setup fields from a saved session and reveal the setup screen */
+function showSetupOrResume() {
+  const saved = loadState();
+  if (saved) {
+    document.getElementById('titleInput').value = saved.title || state.title;
+    document.getElementById('authorInput').value = saved.author || '';
+    pageCountRange.value = saved.pageCount || 30;
+    pageCountValue.textContent = pageCountRange.value;
+    choiceCards.forEach(c => c.classList.toggle('active', c.dataset.audience === saved.audience));
+    Object.assign(state, saved);
+    document.getElementById('resume-banner').classList.add('show');
+  }
+  document.getElementById('setup-screen').classList.add('show');
+}
+
+document.getElementById('resumeBtn').addEventListener('click', () => {
+  const saved = loadState();
+  if (!saved) return;
+  Object.assign(state, saved);
+  document.getElementById('setup-screen').classList.remove('show');
+  document.getElementById('toolbar').classList.add('show');
+  document.getElementById('tbAudience').value = state.audience;
+  document.getElementById('tbPageCount').value = state.pageCount;
+  renderWorkbook();
+  window.scrollTo({ top: 0 });
+});
+
+/* ============================================================
+   APP INIT — check lock status on load
+   ============================================================ */
+(function init() {
+  entries = loadEntries();
+  if (LS && LS.getItem(LS_UNLOCK) === 'true') {
+    document.getElementById('lock-screen').classList.add('hide');
+    showSetupOrResume();
+  }
+  // else: lock screen stays visible (it's the default state)
+})();
+</script>
+</body>
+</html>
